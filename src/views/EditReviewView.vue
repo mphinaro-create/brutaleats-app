@@ -75,46 +75,33 @@ export default {
 </script>
 
 <template>
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
+  <p v-if="loading" class="note" role="status">Loading...</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
-  <div v-else>
-    <h1 class="text-2xl font-bold">Review for {{ review.restaurant.name }}</h1>
-    <p>By {{ review.customerName }}</p>
+  <div v-else class="mx-auto max-w-xl">
+    <h1>Review for {{ review.restaurant.name }}</h1>
+    <p class="mt-1 text-muted">By {{ review.customerName }}</p>
 
-    <form
-      class="my-4 grid gap-2 border-2 border-black p-4"
-      @submit.prevent="save"
-    >
-      <label class="font-bold" for="rating">Rating</label>
-      <select
-        id="rating"
-        v-model="form.rating"
-        class="border-2 border-black p-2"
-      >
-        <option v-for="n in 5" :key="n" :value="n">★ {{ n }}</option>
-      </select>
+    <form class="panel mt-6 grid gap-4" @submit.prevent="save">
+      <label class="label">
+        Rating
+        <select v-model="form.rating" class="field">
+          <option v-for="n in 5" :key="n" :value="n">★ {{ n }}</option>
+        </select>
+      </label>
+      <label class="label">
+        Comment
+        <textarea v-model="form.comment" rows="4" class="field"></textarea>
+      </label>
 
-      <label class="font-bold" for="comment">Comment</label>
-      <textarea
-        id="comment"
-        v-model="form.comment"
-        class="border-2 border-black p-2"
-      ></textarea>
+      <p v-if="formError" class="error" role="alert">{{ formError }}</p>
 
-      <p v-if="formError" class="font-bold text-red-600">{{ formError }}</p>
-
-      <div class="flex gap-2">
-        <button
-          :disabled="saving"
-          class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
-        >
-          Save
-        </button>
+      <div class="flex flex-wrap justify-between gap-2">
+        <button :disabled="saving" class="btn btn-primary">Save</button>
         <button
           type="button"
           :disabled="saving"
-          class="border-2 border-black px-4 py-2 disabled:opacity-40"
+          class="btn btn-danger"
           @click="remove"
         >
           Delete review

@@ -1,4 +1,5 @@
 <script>
+import CategoryIcon from '@/components/CategoryIcon.vue';
 import {
   getRestaurants,
   getRestaurant,
@@ -12,6 +13,8 @@ function emptyForm() {
 }
 
 export default {
+  components: { CategoryIcon },
+
   data() {
     return {
       restaurants: [],
@@ -128,117 +131,125 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Manage restaurants</h1>
-
-  <div class="my-4 flex flex-wrap gap-2">
-    <input
-      v-model="search"
-      placeholder="Search by name"
-      class="border-2 border-black p-2"
-      @input="searchLater"
-    />
-    <button class="bg-black px-4 py-2 font-bold text-white" @click="openNew">
-      + New restaurant
-    </button>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1>Manage restaurants</h1>
+    <button class="btn btn-primary" @click="openNew">New restaurant</button>
   </div>
+
+  <input
+    v-model="search"
+    type="search"
+    placeholder="Search by name"
+    aria-label="Search restaurants by name"
+    class="field my-6 max-w-sm"
+    @input="searchLater"
+  />
 
   <form
     v-if="showForm"
-    class="mb-4 grid gap-2 border-2 border-black p-4"
+    class="panel mb-6 grid gap-4 sm:grid-cols-2"
     @submit.prevent="save"
   >
-    <h2 class="text-xl font-bold">
+    <h2 class="sm:col-span-2">
       {{ editingId ? 'Edit restaurant' : 'New restaurant' }}
     </h2>
 
-    <input
-      v-model="form.name"
-      placeholder="Name"
-      class="border-2 border-black p-2"
-    />
-    <select v-model="form.category" class="border-2 border-black p-2">
-      <option value="" disabled>Choose a category</option>
-      <option v-for="item in categories" :key="item" :value="item">
-        {{ item }}
-      </option>
-    </select>
-    <input
-      v-model="form.address"
-      placeholder="Address"
-      class="border-2 border-black p-2"
-    />
-    <input
-      v-model="form.phone"
-      placeholder="Phone"
-      class="border-2 border-black p-2"
-    />
-    <label><input v-model="form.isOpen" type="checkbox" /> Open</label>
+    <label class="label">
+      Name
+      <input v-model="form.name" class="field" />
+    </label>
+    <label class="label">
+      Category
+      <select v-model="form.category" class="field capitalize">
+        <option value="" disabled>Choose a category</option>
+        <option v-for="item in categories" :key="item" :value="item">
+          {{ item }}
+        </option>
+      </select>
+    </label>
+    <label class="label">
+      Address
+      <input v-model="form.address" class="field" />
+    </label>
+    <label class="label">
+      Phone
+      <input v-model="form.phone" type="tel" class="field" />
+    </label>
+    <label class="check">
+      <input v-model="form.isOpen" type="checkbox" /> Open
+    </label>
 
-    <p v-if="formError" class="font-bold text-red-600">{{ formError }}</p>
+    <p v-if="formError" class="error sm:col-span-2" role="alert">
+      {{ formError }}
+    </p>
 
-    <div class="flex gap-2">
-      <button
-        :disabled="saving"
-        class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
-      >
+    <div class="flex gap-2 sm:col-span-2">
+      <button :disabled="saving" class="btn btn-primary">
         {{ saving ? 'Saving...' : 'Save' }}
       </button>
-      <button
-        type="button"
-        class="border-2 border-black px-4 py-2"
-        @click="showForm = false"
-      >
+      <button type="button" class="btn btn-outline" @click="showForm = false">
         Close
       </button>
     </div>
   </form>
 
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
-  <p v-else-if="restaurants.length === 0">No restaurants found.</p>
+  <p v-if="loading" class="note" role="status">Loading...</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-else-if="restaurants.length === 0" class="note">
+    No restaurants found.
+  </p>
 
   <div v-else>
-    <div
-      v-for="restaurant in restaurants"
-      :key="restaurant._id"
-      class="flex flex-wrap items-center gap-2 border-b-2 border-black py-2"
-    >
-      <span class="mr-auto">
-        <b>{{ restaurant.name }}</b> · {{ restaurant.category }} ·
-        {{ restaurant.isOpen ? 'Open' : 'Closed' }}
-      </span>
-      <RouterLink
-        :to="`/staff/restaurants/${restaurant._id}/menu`"
-        class="border-2 border-black px-3 py-1"
-      >
-        Menu
-      </RouterLink>
-      <button
-        class="border-2 border-black px-3 py-1"
-        @click="openEdit(restaurant._id)"
-      >
-        Edit
-      </button>
-      <button
-        class="border-2 border-black px-3 py-1"
-        @click="remove(restaurant)"
-      >
-        Delete
-      </button>
+    <div class="rows">
+      <div v-for="restaurant in restaurants" :key="restaurant._id" class="row">
+        <CategoryIcon
+          :category="restaurant.category"
+          class="size-7 text-muted"
+        />
+        <div class="mr-auto">
+          <p class="font-semibold">{{ restaurant.name }}</p>
+          <p class="text-sm text-muted first-letter:uppercase">
+            {{ restaurant.category }}
+          </p>
+        </div>
+        <span
+          class="badge"
+          :class="restaurant.isOpen ? 'badge-good' : 'badge-off'"
+        >
+          {{ restaurant.isOpen ? 'Open' : 'Closed' }}
+        </span>
+        <div class="flex gap-2">
+          <RouterLink
+            :to="`/staff/restaurants/${restaurant._id}/menu`"
+            class="btn btn-outline btn-small"
+          >
+            Menu
+          </RouterLink>
+          <button
+            class="btn btn-outline btn-small"
+            @click="openEdit(restaurant._id)"
+          >
+            Edit
+          </button>
+          <button class="btn btn-danger btn-small" @click="remove(restaurant)">
+            Delete
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div class="mt-4 flex items-center gap-4">
+    <div class="pager">
       <button
         :disabled="!pagination.hasPrevPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(-1)"
       >
         Previous
       </button>
-      <span>Page {{ pagination.page }} / {{ pagination.totalPages }}</span>
+      <span>Page {{ pagination.page }} of {{ pagination.totalPages }}</span>
       <button
         :disabled="!pagination.hasNextPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(1)"
       >
         Next

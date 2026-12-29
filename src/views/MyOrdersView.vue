@@ -73,70 +73,80 @@ export default {
   },
 };
 </script>
-<template>
-  <h1 class="text-2xl font-bold">My orders</h1>
 
-  <form class="my-4 flex flex-wrap gap-2" @submit.prevent="findOrders">
-    <input
-      v-model="phone"
-      placeholder="Your phone"
-      class="border-2 border-black p-2"
-    />
-    <select
-      v-model="status"
-      :disabled="loading"
-      class="border-2 border-black p-2"
-      @change="findOrders"
-    >
-      <option value="">All statuses</option>
-      <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
-    </select>
-    <button
-      :disabled="loading"
-      class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
-    >
-      Find
-    </button>
+<template>
+  <h1>My orders</h1>
+
+  <form
+    class="my-6 flex flex-wrap items-end gap-3"
+    @submit.prevent="findOrders"
+  >
+    <label class="label">
+      Your phone
+      <input v-model="phone" type="tel" autocomplete="tel" class="field" />
+    </label>
+    <label class="label">
+      Status
+      <select
+        v-model="status"
+        :disabled="loading"
+        class="field w-auto capitalize"
+        @change="findOrders"
+      >
+        <option value="">All statuses</option>
+        <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
+      </select>
+    </label>
+    <button :disabled="loading" class="btn btn-primary">Find orders</button>
   </form>
 
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
-  <p v-else-if="!pagination">Enter your phone to see your orders.</p>
-  <p v-else-if="orders.length === 0">No orders found.</p>
+  <p v-if="loading" class="note" role="status">Loading...</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-else-if="!pagination" class="note">
+    Enter your phone to see your orders.
+  </p>
+  <p v-else-if="orders.length === 0" class="note">No orders found.</p>
 
   <div v-else>
-    <div class="grid gap-4">
+    <div class="rows">
       <RouterLink
         v-for="order in orders"
         :key="order._id"
         :to="`/orders/${order._id}`"
-        class="border-2 border-black p-4"
+        class="row group"
       >
-        <h2 class="text-xl font-bold">
-          {{ order.restaurant?.name || 'Deleted restaurant' }}
-        </h2>
-        <p>{{ new Date(order.createdAt).toLocaleString() }}</p>
-        <p>
-          {{ order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') }}
-        </p>
-        <p class="font-bold">
-          ${{ order.total.toFixed(2) }} · {{ order.status }}
-        </p>
+        <div class="mr-auto min-w-0">
+          <h2 class="text-lg group-hover:text-brand">
+            {{ order.restaurant?.name || 'Deleted restaurant' }}
+          </h2>
+          <p>
+            {{ order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') }}
+          </p>
+          <p class="text-sm text-muted">
+            {{ new Date(order.createdAt).toLocaleString() }}
+          </p>
+        </div>
+        <span class="badge" :class="`status-${order.status}`">
+          {{ order.status }}
+        </span>
+        <span class="w-20 text-right text-lg font-bold">
+          ${{ order.total.toFixed(2) }}
+        </span>
       </RouterLink>
     </div>
 
-    <div class="mt-4 flex items-center gap-4">
+    <div class="pager">
       <button
         :disabled="!pagination.hasPrevPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(-1)"
       >
         Previous
       </button>
-      <span>Page {{ pagination.page }} / {{ pagination.totalPages }}</span>
+      <span>Page {{ pagination.page }} of {{ pagination.totalPages }}</span>
       <button
         :disabled="!pagination.hasNextPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(1)"
       >
         Next

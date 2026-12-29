@@ -1,7 +1,10 @@
 <script>
+import CategoryIcon from '@/components/CategoryIcon.vue';
 import { getRestaurants } from "@/services/restaurantService";
 
 export default {
+  components: { CategoryIcon },
+
   data() {
     return {
       restaurants: [],
@@ -13,6 +16,14 @@ export default {
       loading: false,
       error: "",
       timer: null,
+      categories: {
+        "": "All",
+        khmer: "Khmer",
+        chinese: "Chinese",
+        "fast-food": "Fast food",
+        drinks: "Drinks",
+        other: "Other",
+      },
     };
   },
 
@@ -78,6 +89,11 @@ export default {
       this.updateUrl();
     },
 
+    chooseCategory(value) {
+      this.category = value;
+      this.applyFilters();
+    },
+
     changePage(step) {
       this.page = this.page + step;
       this.updateUrl();
@@ -87,78 +103,121 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Restaurants List</h1>
+  <section
+    class="krama krama-khmer flex items-center rounded-2xl p-4 sm:p-10"
+  >
+    <div class="max-w-xl rounded-xl bg-white p-5 sm:p-8">
+      <h1 class="sm:text-4xl">Your favourite food, brought to your door</h1>
+      <p class="mt-2 text-muted">
+        Choose a restaurant in Phnom Penh, order, and follow your food until it
+        arrives.
+      </p>
+      <form class="mt-5 flex gap-2" @submit.prevent="applyFilters">
+        <input
+          v-model="search"
+          type="search"
+          placeholder="Restaurant name"
+          aria-label="Search restaurants by name"
+          class="field"
+          @input="searchLater"
+        />
+        <button :disabled="loading" class="btn btn-primary">Search</button>
+      </form>
+    </div>
+    <div class="mx-auto hidden rounded-full bg-white p-10 lg:block">
+      <img src="/favicon.svg" alt="" class="size-36" />
+    </div>
+  </section>
 
-  <form class="my-4 flex flex-wrap gap-2" @submit.prevent="applyFilters">
-    <input
-      v-model="search"
-      placeholder="Search by name"
-      class="border-2 border-black p-2"
-      @input="searchLater"
-    />
+  <div class="mt-8 mb-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Category">
+      <button
+        v-for="(name, value) in categories"
+        :key="value"
+        :disabled="loading"
+        :aria-pressed="category === value"
+        class="btn btn-small border"
+        :class="
+          category === value
+            ? 'border-ink bg-ink text-white'
+            : 'border-line hover:border-ink'
+        "
+        @click="chooseCategory(value)"
+      >
+        <CategoryIcon v-if="value" :category="value" class="size-5" />
+        {{ name }}
+      </button>
+    </div>
 
-    <select
-      v-model="category"
-      :disabled="loading"
-      class="border-2 border-black p-2"
-      @change="applyFilters"
-    >
-      <option value="">All categories</option>
-      <option value="khmer">Khmer</option>
-      <option value="chinese">Chinese</option>
-      <option value="fast-food">Fast food</option>
-      <option value="drinks">Drinks</option>
-      <option value="other">Other</option>
-    </select>
+    <label class="flex items-center gap-2 text-sm font-semibold">
+      Sort
+      <select
+        v-model="sort"
+        :disabled="loading"
+        class="field w-auto"
+        @change="applyFilters"
+      >
+        <option value="">Newest</option>
+        <option value="-rating">Highest rating</option>
+        <option value="rating">Lowest rating</option>
+        <option value="name">Name A-Z</option>
+      </select>
+    </label>
+  </div>
 
-    <select
-      v-model="sort"
-      :disabled="loading"
-      class="border-2 border-black p-2"
-      @change="applyFilters"
-    >
-      <option value="">Newest</option>
-      <option value="-rating">Highest rating</option>
-      <option value="rating">Lowest rating</option>
-      <option value="name">Name A-Z</option>
-    </select>
-
-    <button :disabled="loading" class="bg-black px-4 py-2 font-bold text-white">
-      Search
-    </button>
-  </form>
-
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
-  <p v-else-if="restaurants.length === 0">No restaurants found.</p>
+  <p v-if="loading" class="note" role="status">
+    Loading restaurants. The first visit can take about a minute.
+  </p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-else-if="restaurants.length === 0" class="note">
+    No restaurants found. Try another name or category.
+  </p>
 
   <div v-else>
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
       <RouterLink
         v-for="restaurant in restaurants"
         :key="restaurant._id"
         :to="`/restaurants/${restaurant._id}`"
-        class="border-2 border-black p-4"
+        class="group"
       >
-        <h2 class="text-xl font-bold">{{ restaurant.name }}</h2>
-        <p>{{ restaurant.category }} · ⭐ {{ restaurant.rating }}</p>
-        <p>{{ restaurant.address }}</p>
-        <p class="font-bold">{{ restaurant.isOpen ? "Open" : "Closed" }}</p>
+        <div
+          class="krama flex h-36 items-end justify-between rounded-xl p-3"
+          :class="[
+            `krama-${restaurant.category}`,
+            { grayscale: !restaurant.isOpen },
+          ]"
+        >
+          <span class="rounded-lg bg-white p-2.5">
+            <CategoryIcon :category="restaurant.category" class="size-8" />
+          </span>
+          <span v-if="!restaurant.isOpen" class="badge bg-white">Closed</span>
+        </div>
+        <div class="mt-3 flex items-start justify-between gap-3">
+          <h2 class="text-lg group-hover:text-brand">{{ restaurant.name }}</h2>
+          <span class="font-semibold whitespace-nowrap">
+            <span v-if="restaurant.rating" class="text-turmeric" aria-hidden="true">
+              ★
+            </span>
+            {{ restaurant.rating || 'New' }}
+          </span>
+        </div>
+        <p class="text-sm text-muted">{{ restaurant.address }}</p>
       </RouterLink>
     </div>
 
-    <div class="mt-4 flex items-center gap-4">
+    <div class="pager">
       <button
         :disabled="!pagination.hasPrevPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(-1)"
       >
         Previous
       </button>
-      <span>Page {{ pagination.page }} / {{ pagination.totalPages }}</span>
+      <span>Page {{ pagination.page }} of {{ pagination.totalPages }}</span>
       <button
         :disabled="!pagination.hasNextPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(1)"
       >
         Next

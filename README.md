@@ -1,4 +1,6 @@
-# BrutalEats app (stage 2)
+<img src="public/favicon.svg" alt="Dik Dol logo" width="72" />
+
+# Dik Dol (BrutalEats app, stage 2)
 
 A Vue 3 web app for customers and staff. It uses my own API from stage 1.
 

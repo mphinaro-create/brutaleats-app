@@ -1,1 +1,127 @@
 @import 'tailwindcss';
+
+/* Dik Dol colours and font. Tailwind makes classes from them: bg-brand, text-ink... */
+@theme {
+  --font-sans: 'Kantumruy Pro', 'Segoe UI', system-ui, sans-serif;
+  --color-brand: #c4122f;
+  --color-brand-dark: #990d24;
+  --color-ink: #1a2142;
+  --color-muted: #59607d;
+  --color-line: #d9deea;
+  --color-mist: #f3f5fa;
+  --color-turmeric: #ffb800;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  h1 {
+    @apply text-3xl font-bold tracking-tight text-balance;
+  }
+  h2 {
+    @apply text-xl font-bold;
+  }
+  button,
+  select,
+  [type='checkbox'] {
+    @apply cursor-pointer disabled:cursor-not-allowed;
+  }
+  [type='checkbox'] {
+    @apply size-4 accent-brand;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+}
+
+/* Classes that many screens share */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold whitespace-nowrap transition-colors disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply bg-brand text-white enabled:hover:bg-brand-dark;
+  }
+  a.btn-primary {
+    @apply hover:bg-brand-dark;
+  }
+  .btn-outline {
+    @apply border border-line bg-white text-ink hover:border-ink;
+  }
+  .btn-danger {
+    @apply text-brand hover:bg-brand/10;
+  }
+  .btn-small {
+    @apply px-3 py-1.5 text-sm;
+  }
+
+  .field {
+    @apply w-full min-w-0 rounded-lg border border-line bg-white px-3 py-2.5 font-normal text-ink placeholder:text-muted hover:border-muted disabled:opacity-60;
+  }
+  .label {
+    @apply grid content-start gap-1.5 text-sm font-semibold;
+  }
+  .check {
+    @apply flex cursor-pointer items-center gap-2;
+  }
+  .panel {
+    @apply rounded-xl bg-mist p-5 sm:p-6;
+  }
+  .rows {
+    @apply divide-y divide-line border-y border-line;
+  }
+  .row {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-3 py-4;
+  }
+
+  .error {
+    @apply rounded-lg bg-brand/10 px-4 py-3 font-medium text-brand-dark;
+  }
+  .note {
+    @apply py-10 text-center text-muted;
+  }
+
+  .badge {
+    @apply inline-block rounded-md bg-mist px-2 py-0.5 text-sm font-semibold text-ink first-letter:uppercase;
+  }
+  .badge-good,
+  .status-delivered {
+    @apply bg-emerald-100 text-emerald-900;
+  }
+  .status-pending {
+    @apply bg-amber-100 text-amber-900;
+  }
+  .status-preparing {
+    @apply bg-sky-100 text-sky-900;
+  }
+  .badge-off,
+  .status-cancelled {
+    @apply bg-slate-200 text-slate-700;
+  }
+
+  .pager {
+    @apply mt-8 flex items-center justify-center gap-4 text-sm text-muted;
+  }
+
+  /* The krama (Khmer scarf) check. Each category has its own colour. */
+  .krama {
+    --krama: #33407d;
+    background-color: var(--krama);
+    background-image:
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.3) 0 9px, transparent 9px 18px),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 9px, transparent 9px 18px);
+  }
+  .krama-khmer {
+    --krama: #c4122f;
+  }
+  .krama-chinese {
+    --krama: #e09a00;
+  }
+  .krama-fast-food {
+    --krama: #dd5a14;
+  }
+  .krama-drinks {
+    --krama: #0b8a83;
+  }
+}

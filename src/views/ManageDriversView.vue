@@ -138,13 +138,17 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Manage drivers</h1>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1>Manage drivers</h1>
+    <button class="btn btn-primary" @click="openNew">New driver</button>
+  </div>
 
-  <div class="my-4 flex flex-wrap gap-2">
+  <div class="my-6 flex flex-wrap gap-2">
     <select
       v-model="vehicle"
       :disabled="loading"
-      class="border-2 border-black p-2"
+      aria-label="Filter by vehicle"
+      class="field w-auto capitalize"
       @change="applyFilter"
     >
       <option value="">All vehicles</option>
@@ -153,102 +157,105 @@ export default {
     <select
       v-model="isAvailable"
       :disabled="loading"
-      class="border-2 border-black p-2"
+      aria-label="Filter by availability"
+      class="field w-auto"
       @change="applyFilter"
     >
       <option value="">Available and busy</option>
       <option value="true">Available</option>
       <option value="false">Busy</option>
     </select>
-    <button class="bg-black px-4 py-2 font-bold text-white" @click="openNew">
-      + New driver
-    </button>
   </div>
 
   <form
     v-if="showForm"
-    class="mb-4 grid gap-2 border-2 border-black p-4"
+    class="panel mb-6 grid gap-4 sm:grid-cols-2"
     @submit.prevent="save"
   >
-    <h2 class="text-xl font-bold">
+    <h2 class="sm:col-span-2">
       {{ editingId ? 'Edit driver' : 'New driver' }}
     </h2>
 
-    <input
-      v-model="form.name"
-      placeholder="Name"
-      class="border-2 border-black p-2"
-    />
-    <input
-      v-model="form.phone"
-      placeholder="Phone"
-      class="border-2 border-black p-2"
-    />
-    <select v-model="form.vehicle" class="border-2 border-black p-2">
-      <option value="" disabled>Vehicle</option>
-      <option v-for="v in vehicles" :key="v" :value="v">{{ v }}</option>
-    </select>
-    <label>
+    <label class="label">
+      Name
+      <input v-model="form.name" class="field" />
+    </label>
+    <label class="label">
+      Phone
+      <input v-model="form.phone" type="tel" class="field" />
+    </label>
+    <label class="label">
+      Vehicle
+      <select v-model="form.vehicle" class="field capitalize">
+        <option value="" disabled>Choose a vehicle</option>
+        <option v-for="v in vehicles" :key="v" :value="v">{{ v }}</option>
+      </select>
+    </label>
+    <label class="check sm:self-end sm:py-3">
       <input v-model="form.isAvailable" type="checkbox" /> Available
     </label>
 
-    <p v-if="formError" class="font-bold text-red-600">{{ formError }}</p>
+    <p v-if="formError" class="error sm:col-span-2" role="alert">
+      {{ formError }}
+    </p>
 
-    <div class="flex gap-2">
-      <button
-        :disabled="saving"
-        class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
-      >
+    <div class="flex gap-2 sm:col-span-2">
+      <button :disabled="saving" class="btn btn-primary">
         {{ saving ? 'Saving...' : 'Save' }}
       </button>
-      <button
-        type="button"
-        class="border-2 border-black px-4 py-2"
-        @click="showForm = false"
-      >
+      <button type="button" class="btn btn-outline" @click="showForm = false">
         Close
       </button>
     </div>
   </form>
 
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
-  <p v-else-if="drivers.length === 0">No drivers found.</p>
+  <p v-if="loading" class="note" role="status">Loading...</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-else-if="drivers.length === 0" class="note">No drivers found.</p>
 
   <div v-else>
-    <div
-      v-for="driver in drivers"
-      :key="driver._id"
-      class="flex flex-wrap items-center gap-2 border-b-2 border-black py-2"
-    >
-      <span class="mr-auto">
-        <b>{{ driver.name }}</b> · {{ driver.vehicle }} · {{ driver.phone }} ·
-        {{ driver.isAvailable ? 'Available' : 'Busy' }}
-      </span>
-      <button class="border-2 border-black px-3 py-1" @click="openEdit(driver)">
-        Edit
-      </button>
-      <button
-        :disabled="saving"
-        class="border-2 border-black px-3 py-1 disabled:opacity-40"
-        @click="remove(driver)"
-      >
-        Delete
-      </button>
+    <div class="rows">
+      <div v-for="driver in drivers" :key="driver._id" class="row">
+        <div class="mr-auto">
+          <p class="font-semibold">{{ driver.name }}</p>
+          <p class="flex gap-3 text-sm text-muted">
+            <span class="capitalize">{{ driver.vehicle }}</span>
+            <span>{{ driver.phone }}</span>
+          </p>
+        </div>
+        <span
+          class="badge"
+          :class="driver.isAvailable ? 'badge-good' : 'badge-off'"
+        >
+          {{ driver.isAvailable ? 'Available' : 'Busy' }}
+        </span>
+        <div class="flex gap-2">
+          <button class="btn btn-outline btn-small" @click="openEdit(driver)">
+            Edit
+          </button>
+          <button
+            :disabled="saving"
+            class="btn btn-danger btn-small"
+            @click="remove(driver)"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div class="mt-4 flex items-center gap-4">
+    <div class="pager">
       <button
         :disabled="!pagination.hasPrevPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(-1)"
       >
         Previous
       </button>
-      <span>Page {{ pagination.page }} / {{ pagination.totalPages }}</span>
+      <span>Page {{ pagination.page }} of {{ pagination.totalPages }}</span>
       <button
         :disabled="!pagination.hasNextPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(1)"
       >
         Next

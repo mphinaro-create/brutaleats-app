@@ -66,57 +66,81 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Order tracking</h1>
+  <div class="mx-auto max-w-2xl">
+    <h1>Order tracking</h1>
 
-  <p v-if="error" class="font-bold text-red-600">{{ error }}</p>
-  <p v-else-if="!order">Loading...</p>
+    <p v-if="error" class="error mt-6" role="alert">{{ error }}</p>
+    <p v-else-if="!order" class="note" role="status">Loading...</p>
 
-  <div v-if="order" class="my-4 border-2 border-black p-4">
-    <p v-if="order.status === 'cancelled'" class="text-xl font-bold">
-      cancelled
-    </p>
-    <ol v-else class="mb-2 flex flex-wrap gap-2">
-      <li
-        v-for="(step, index) in steps"
-        :key="step"
-        class="border-2 border-black px-3 py-1 font-bold"
-        :class="{ 'bg-black text-white': isDone(step) }"
-      >
-        {{ isDone(step) ? '✓' : index + 1 }} {{ step }}
-      </li>
-    </ol>
-    <p>{{ messages[order.status] }}</p>
+    <div v-if="order" class="mt-6">
+      <div class="panel">
+        <p class="text-xl font-bold" role="status">
+          {{ messages[order.status] }}
+        </p>
+        <ol v-if="order.status !== 'cancelled'" class="mt-5 flex gap-2">
+          <li
+            v-for="(step, index) in steps"
+            :key="step"
+            class="flex-1 border-t-4 pt-2 text-sm font-semibold"
+            :class="
+              isDone(step)
+                ? 'border-brand text-ink'
+                : 'border-line text-muted'
+            "
+            :aria-current="step === order.status ? 'step' : undefined"
+          >
+            {{ isDone(step) ? '✓' : index + 1 }}
+            <span class="inline-block first-letter:uppercase">{{ step }}</span>
+          </li>
+        </ol>
+      </div>
 
-    <h2 class="mt-4 font-bold">
-      {{ order.restaurant?.name || 'Deleted restaurant' }}
-    </h2>
-    <p>{{ new Date(order.createdAt).toLocaleString() }}</p>
-    <p>{{ order.customerName }} · {{ order.customerPhone }}</p>
-    <p v-if="order.driver">
-      Driver: {{ order.driver.name }} · {{ order.driver.phone }}
-    </p>
+      <div class="mt-8 flex flex-wrap items-baseline justify-between gap-2">
+        <h2>{{ order.restaurant?.name || 'Deleted restaurant' }}</h2>
+        <p class="text-sm text-muted">
+          {{ new Date(order.createdAt).toLocaleString() }}
+        </p>
+      </div>
 
-    <ul class="my-4">
-      <li v-for="item in order.items" :key="item.menuItem">
-        {{ item.quantity }} × {{ item.name }} · ${{
-          (item.price * item.quantity).toFixed(2)
-        }}
-      </li>
-    </ul>
-    <p class="font-bold">Total: ${{ order.total.toFixed(2) }}</p>
+      <ul class="rows mt-3">
+        <li
+          v-for="item in order.items"
+          :key="item.menuItem"
+          class="flex justify-between gap-4 py-3"
+        >
+          <span>{{ item.quantity }} × {{ item.name }}</span>
+          <span>${{ (item.price * item.quantity).toFixed(2) }}</span>
+        </li>
+      </ul>
+      <p class="flex items-baseline justify-between py-3 font-semibold">
+        Total
+        <span class="text-2xl font-bold">${{ order.total.toFixed(2) }}</span>
+      </p>
 
-    <div class="mt-4 flex gap-2">
-      <button class="border-2 border-black px-4 py-2" @click="loadOrder">
-        Refresh
-      </button>
-      <button
-        v-if="order.status === 'pending'"
-        :disabled="saving"
-        class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
-        @click="cancel"
-      >
-        Cancel order
-      </button>
+      <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <dt class="text-sm text-muted">Customer</dt>
+          <dd class="font-semibold">{{ order.customerName }}</dd>
+          <dd>{{ order.customerPhone }}</dd>
+        </div>
+        <div v-if="order.driver">
+          <dt class="text-sm text-muted">Driver</dt>
+          <dd class="font-semibold">{{ order.driver.name }}</dd>
+          <dd>{{ order.driver.phone }}</dd>
+        </div>
+      </dl>
+
+      <div class="mt-8 flex flex-wrap gap-2">
+        <button class="btn btn-outline" @click="loadOrder">Refresh</button>
+        <button
+          v-if="order.status === 'pending'"
+          :disabled="saving"
+          class="btn btn-danger"
+          @click="cancel"
+        >
+          Cancel order
+        </button>
+      </div>
     </div>
   </div>
 </template>

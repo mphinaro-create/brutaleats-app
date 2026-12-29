@@ -15,6 +15,13 @@ const NEXT_STATUSES = {
   cancelled: [],
 };
 
+// the text on the button for each new status
+const ACTION_NAMES = {
+  preparing: 'Start preparing',
+  delivered: 'Mark as delivered',
+  cancelled: 'Cancel order',
+};
+
 export default {
   data() {
     return {
@@ -29,6 +36,7 @@ export default {
       error: '',
       saving: false,
       nextStatuses: NEXT_STATUSES,
+      actionNames: ACTION_NAMES,
 
       freeDrivers: [],
       driverError: '',
@@ -153,13 +161,14 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Order desk</h1>
+  <h1>Order desk</h1>
 
-  <div class="my-4 flex flex-wrap gap-2">
+  <div class="my-6 flex flex-wrap gap-2">
     <select
       v-model="status"
       :disabled="loading"
-      class="border-2 border-black p-2"
+      aria-label="Filter by status"
+      class="field w-auto capitalize"
       @change="applyFilter"
     >
       <option value="">All orders</option>
@@ -170,7 +179,8 @@ export default {
     <select
       v-model="restaurant"
       :disabled="loading"
-      class="border-2 border-black p-2"
+      aria-label="Filter by restaurant"
+      class="field w-auto max-w-full"
       @change="applyFilter"
     >
       <option value="">All restaurants</option>
@@ -180,92 +190,107 @@ export default {
     </select>
   </div>
 
-  <p v-if="restaurantError" class="font-bold text-red-600">
+  <p v-if="restaurantError" class="error mb-4" role="alert">
     {{ restaurantError }}
   </p>
+  <p v-if="driverError" class="error mb-4" role="alert">{{ driverError }}</p>
 
-  <p v-if="driverError" class="font-bold text-red-600">{{ driverError }}</p>
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
-  <p v-else-if="orders.length === 0">No orders found.</p>
+  <p v-if="loading" class="note" role="status">Loading...</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-else-if="orders.length === 0" class="note">No orders found.</p>
 
   <div v-else>
-    <div
-      v-for="order in orders"
-      :key="order._id"
-      class="mb-4 border-2 border-black p-4"
-    >
-      <h2 class="font-bold">
-        {{ order.customerName }} · {{ order.customerPhone }}
-      </h2>
-      <p>{{ order.restaurant?.name || 'Deleted restaurant' }}</p>
-      <p>
-        {{ order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') }}
-      </p>
-      <p class="font-bold">
-        ${{ order.total.toFixed(2) }} · {{ order.status }}
-      </p>
-      <p v-if="order.driver">Driver: {{ order.driver.name }}</p>
+    <div class="grid gap-4 lg:grid-cols-2">
+      <article
+        v-for="order in orders"
+        :key="order._id"
+        class="flex flex-col rounded-xl border border-line p-5"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg">{{ order.customerName }}</h2>
+            <p class="text-sm text-muted">{{ order.customerPhone }}</p>
+          </div>
+          <span class="badge" :class="`status-${order.status}`">
+            {{ order.status }}
+          </span>
+        </div>
 
-      <div v-if="canAssign(order)" class="mt-2 flex flex-wrap gap-2">
-        <select
-          v-model="chosenDrivers[order._id]"
-          :disabled="saving"
-          class="border-2 border-black px-3 py-1"
-        >
-          <option value="" disabled>
-            {{ freeDrivers.length > 0 ? 'Choose a driver' : 'No free drivers' }}
-          </option>
-          <option
-            v-for="driver in freeDrivers"
-            :key="driver._id"
-            :value="driver._id"
+        <p class="mt-4 font-semibold">
+          {{ order.restaurant?.name || 'Deleted restaurant' }}
+        </p>
+        <p>
+          {{ order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') }}
+        </p>
+        <p v-if="order.driver" class="text-muted">
+          Driver: {{ order.driver.name }}
+        </p>
+        <p class="mt-2 mb-4 text-xl font-bold">${{ order.total.toFixed(2) }}</p>
+
+        <div v-if="canAssign(order)" class="mt-auto mb-3 flex gap-2">
+          <select
+            v-model="chosenDrivers[order._id]"
+            :disabled="saving"
+            aria-label="Driver for this order"
+            class="field py-1.5 text-sm"
           >
-            {{ driver.name }} · {{ driver.vehicle }}
-          </option>
-        </select>
-        <button
-          :disabled="saving || !chosenDrivers[order._id]"
-          class="bg-black px-3 py-1 font-bold text-white disabled:opacity-40"
-          @click="assign(order)"
-        >
-          Assign
-        </button>
-      </div>
+            <option value="" disabled>
+              {{
+                freeDrivers.length > 0 ? 'Choose a driver' : 'No free drivers'
+              }}
+            </option>
+            <option
+              v-for="driver in freeDrivers"
+              :key="driver._id"
+              :value="driver._id"
+            >
+              {{ driver.name }} ({{ driver.vehicle }})
+            </option>
+          </select>
+          <button
+            :disabled="saving || !chosenDrivers[order._id]"
+            class="btn btn-outline btn-small"
+            @click="assign(order)"
+          >
+            Assign
+          </button>
+        </div>
 
-      <div class="mt-2 flex flex-wrap gap-2">
-        <button
-          v-for="next in nextStatuses[order.status]"
-          :key="next"
-          :disabled="saving"
-          class="bg-black px-3 py-1 font-bold text-white disabled:opacity-40"
-          @click="changeStatus(order, next)"
-        >
-          {{ next }}
-        </button>
-        <button
-          v-if="['pending', 'cancelled'].includes(order.status)"
-          :disabled="saving"
-          class="border-2 border-black px-3 py-1 disabled:opacity-40"
-          @click="remove(order)"
-        >
-          Delete
-        </button>
-      </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="next in nextStatuses[order.status]"
+            :key="next"
+            :disabled="saving"
+            class="btn btn-small"
+            :class="next === 'cancelled' ? 'btn-outline' : 'btn-primary'"
+            @click="changeStatus(order, next)"
+          >
+            {{ actionNames[next] }}
+          </button>
+          <button
+            v-if="['pending', 'cancelled'].includes(order.status)"
+            :disabled="saving"
+            class="btn btn-danger btn-small"
+            @click="remove(order)"
+          >
+            Delete
+          </button>
+        </div>
+      </article>
     </div>
 
-    <div class="flex items-center gap-4">
+    <div class="pager">
       <button
         :disabled="!pagination.hasPrevPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(-1)"
       >
         Previous
       </button>
-      <span>Page {{ pagination.page }} / {{ pagination.totalPages }}</span>
+      <span>Page {{ pagination.page }} of {{ pagination.totalPages }}</span>
       <button
         :disabled="!pagination.hasNextPage"
-        class="border-2 border-black px-4 py-2 disabled:opacity-40"
+        class="btn btn-outline"
         @click="changePage(1)"
       >
         Next

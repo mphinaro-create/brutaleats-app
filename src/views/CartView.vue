@@ -42,59 +42,78 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Cart and checkout</h1>
-  <p v-if="cart.items.length === 0">Your cart is empty.</p>
+  <h1>Cart and checkout</h1>
 
-  <div v-else>
-    <h2 class="my-4 text-xl font-bold">{{ cart.restaurant.name }}</h2>
+  <div v-if="cart.items.length === 0" class="note">
+    <p class="mb-4">Your cart is empty.</p>
+    <RouterLink to="/" class="btn btn-primary">Choose a restaurant</RouterLink>
+  </div>
 
-    <div
-      v-for="item in cart.items"
-      :key="item._id"
-      class="flex flex-wrap items-center gap-2 border-b-2 border-black py-2"
-    >
-      <span class="mr-auto">
-        <b>{{ item.name }}</b> · ${{ item.price.toFixed(2) }}
-      </span>
-      <button
-        class="border-2 border-black px-3 py-1"
-        @click="cart.changeQuantity(item, -1)"
-      >
-        -
-      </button>
-      <span>{{ item.quantity }}</span>
-      <button
-        class="border-2 border-black px-3 py-1"
-        @click="cart.changeQuantity(item, 1)"
-      >
-        +
-      </button>
-      <button
-        class="border-2 border-black px-3 py-1"
-        @click="cart.remove(item._id)"
-      >
-        Remove
-      </button>
-    </div>
+  <div v-else class="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
+    <section>
+      <h2 class="mb-3">{{ cart.restaurant.name }}</h2>
 
-    <p class="my-4 font-bold">Estimated total: ${{ cart.total.toFixed(2) }}</p>
+      <div class="rows">
+        <div v-for="item in cart.items" :key="item._id" class="row">
+          <div class="mr-auto">
+            <p class="font-semibold">{{ item.name }}</p>
+            <p class="text-sm text-muted">${{ item.price.toFixed(2) }} each</p>
+          </div>
+          <div class="flex items-center rounded-lg border border-line">
+            <button
+              class="size-10 text-lg font-semibold hover:text-brand"
+              :aria-label="`One less ${item.name}`"
+              @click="cart.changeQuantity(item, -1)"
+            >
+              −
+            </button>
+            <span class="min-w-6 text-center font-semibold">
+              {{ item.quantity }}
+            </span>
+            <button
+              class="size-10 text-lg font-semibold hover:text-brand"
+              :aria-label="`One more ${item.name}`"
+              @click="cart.changeQuantity(item, 1)"
+            >
+              +
+            </button>
+          </div>
+          <span class="w-16 text-right font-semibold">
+            ${{ (item.price * item.quantity).toFixed(2) }}
+          </span>
+          <button
+            class="btn btn-danger btn-small"
+            @click="cart.remove(item._id)"
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+    </section>
 
-    <form class="grid gap-2" @submit.prevent="placeOrder">
-      <input
-        v-model="customerName"
-        placeholder="Your name"
-        class="border-2 border-black p-2"
-      />
-      <input
-        v-model="customerPhone"
-        placeholder="Your phone"
-        class="border-2 border-black p-2"
-      />
-      <p v-if="error" class="font-bold text-red-600">{{ error }}</p>
-      <button
-        :disabled="saving"
-        class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
+    <form class="panel grid gap-4 self-start" @submit.prevent="placeOrder">
+      <h2>Your details</h2>
+      <label class="label">
+        Your name
+        <input v-model="customerName" autocomplete="name" class="field" />
+      </label>
+      <label class="label">
+        Your phone
+        <input
+          v-model="customerPhone"
+          type="tel"
+          autocomplete="tel"
+          class="field"
+        />
+      </label>
+      <p
+        class="flex items-baseline justify-between border-t border-line pt-4 font-semibold"
       >
+        Estimated total
+        <span class="text-2xl font-bold">${{ cart.total.toFixed(2) }}</span>
+      </p>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <button :disabled="saving" class="btn btn-primary">
         {{ saving ? 'Sending...' : 'Place order' }}
       </button>
     </form>

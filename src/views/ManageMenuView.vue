@@ -153,27 +153,27 @@ export default {
 </script>
 
 <template>
-  <p v-if="loading">Loading...</p>
-  <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
+  <p v-if="loading" class="note" role="status">Loading...</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
   <div v-else>
-    <h1 class="text-2xl font-bold">Menu of {{ restaurant.name }}</h1>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1>Menu of {{ restaurant.name }}</h1>
+      <button class="btn btn-primary" @click="openNew">New item</button>
+    </div>
 
-    <button
-      class="my-4 bg-black px-4 py-2 font-bold text-white"
-      @click="openNew"
+    <form
+      class="my-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+      @submit.prevent="loadMenu"
     >
-      + New item
-    </button>
-
-    <form class="mb-4 flex flex-wrap gap-2" @submit.prevent="loadMenu">
       <input
         v-model="minPrice"
         type="number"
         min="0"
         step="any"
         placeholder="Min price"
-        class="border-2 border-black p-2"
+        aria-label="Min price"
+        class="field sm:w-28"
       />
       <input
         v-model="maxPrice"
@@ -181,98 +181,94 @@ export default {
         min="0"
         step="any"
         placeholder="Max price"
-        class="border-2 border-black p-2"
+        aria-label="Max price"
+        class="field sm:w-28"
       />
-      <select v-model="isAvailable" class="border-2 border-black p-2">
+      <select
+        v-model="isAvailable"
+        aria-label="Filter by availability"
+        class="field sm:w-auto"
+      >
         <option value="">Available and sold out</option>
         <option value="true">Available</option>
         <option value="false">Sold out</option>
       </select>
-      <select v-model="sort" class="border-2 border-black p-2">
+      <select v-model="sort" aria-label="Sort menu" class="field sm:w-auto">
         <option value="">Newest</option>
         <option value="price">Cheapest first</option>
         <option value="-price">Most expensive first</option>
       </select>
-      <button class="bg-black px-4 py-2 font-bold text-white">Filter</button>
+      <button class="btn btn-outline">Filter</button>
     </form>
 
     <form
       v-if="showForm"
-      class="mb-4 grid gap-2 border-2 border-black p-4"
+      class="panel mb-6 grid gap-4 sm:grid-cols-2"
       @submit.prevent="save"
     >
-      <h2 class="text-xl font-bold">
+      <h2 class="sm:col-span-2">
         {{ editingId ? 'Edit item' : 'New item' }}
       </h2>
 
-      <input
-        v-model="form.name"
-        placeholder="Name"
-        class="border-2 border-black p-2"
-      />
-      <input
-        v-model="form.description"
-        placeholder="Description"
-        class="border-2 border-black p-2"
-      />
-      <input
-        v-model="form.price"
-        type="number"
-        step="any"
-        placeholder="Price"
-        class="border-2 border-black p-2"
-      />
-      <label>
+      <label class="label">
+        Name
+        <input v-model="form.name" class="field" />
+      </label>
+      <label class="label">
+        Price ($)
+        <input v-model="form.price" type="number" step="any" class="field" />
+      </label>
+      <label class="label sm:col-span-2">
+        Description
+        <input v-model="form.description" class="field" />
+      </label>
+      <label class="check">
         <input v-model="form.isAvailable" type="checkbox" /> Available
       </label>
 
-      <p v-if="formError" class="font-bold text-red-600">{{ formError }}</p>
+      <p v-if="formError" class="error sm:col-span-2" role="alert">
+        {{ formError }}
+      </p>
 
-      <div class="flex gap-2">
-        <button
-          :disabled="saving"
-          class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
-        >
+      <div class="flex gap-2 sm:col-span-2">
+        <button :disabled="saving" class="btn btn-primary">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
-        <button
-          type="button"
-          class="border-2 border-black px-4 py-2"
-          @click="showForm = false"
-        >
+        <button type="button" class="btn btn-outline" @click="showForm = false">
           Close
         </button>
       </div>
     </form>
 
-    <p v-if="menuItems.length === 0">No menu items found.</p>
+    <p v-if="menuItems.length === 0" class="note">No menu items found.</p>
 
-    <div
-      v-for="item in menuItems"
-      :key="item._id"
-      class="flex flex-wrap items-center gap-2 border-b-2 border-black py-2"
-    >
-      <span class="mr-auto">
-        <b>{{ item.name }}</b> · ${{ item.price.toFixed(2) }}
-      </span>
-      <label>
-        <input
-          type="checkbox"
-          :checked="item.isAvailable"
-          :disabled="saving"
-          @change="toggleAvailable(item)"
-        />
-        Available
-      </label>
-      <button
-        class="border-2 border-black px-3 py-1"
-        @click="openEdit(item._id)"
-      >
-        Edit
-      </button>
-      <button class="border-2 border-black px-3 py-1" @click="remove(item)">
-        Delete
-      </button>
+    <div v-else class="rows">
+      <div v-for="item in menuItems" :key="item._id" class="row">
+        <div class="mr-auto">
+          <p class="font-semibold">{{ item.name }}</p>
+          <p class="text-sm text-muted">${{ item.price.toFixed(2) }}</p>
+        </div>
+        <label class="check text-sm">
+          <input
+            type="checkbox"
+            :checked="item.isAvailable"
+            :disabled="saving"
+            @change="toggleAvailable(item)"
+          />
+          Available
+        </label>
+        <div class="flex gap-2">
+          <button
+            class="btn btn-outline btn-small"
+            @click="openEdit(item._id)"
+          >
+            Edit
+          </button>
+          <button class="btn btn-danger btn-small" @click="remove(item)">
+            Delete
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

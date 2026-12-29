@@ -1,6 +1,5 @@
-<!-- TODO: build this screen. Use the Options API or the Composition API. -->
 <script>
-import { getOrder } from '@/services/orderService';
+import { getOrder, updateOrderStatus } from '@/services/orderService';
 
 const MESSAGES = {
   pending: 'Waiting for the restaurant',
@@ -16,6 +15,8 @@ export default {
       error: '',
       timer: null,
       messages: MESSAGES,
+      steps: ['pending', 'preparing', 'delivered'],
+      saving: false,
     };
   },
 
@@ -41,6 +42,25 @@ export default {
         this.error = err.message;
       }
     },
+
+    // the steps up to the current status are done
+    isDone(step) {
+      return this.steps.indexOf(step) <= this.steps.indexOf(this.order.status);
+    },
+
+    async cancel() {
+      if (this.saving) return;
+      if (!confirm('Cancel this order?')) return;
+      this.saving = true;
+      try {
+        await updateOrderStatus(this.order._id, 'cancelled');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        this.saving = false;
+      }
+      this.loadOrder();
+    },
   },
 };
 </script>
@@ -52,7 +72,19 @@ export default {
   <p v-else-if="!order">Loading...</p>
 
   <div v-if="order" class="my-4 border-2 border-black p-4">
-    <p class="text-xl font-bold">{{ order.status }}</p>
+    <p v-if="order.status === 'cancelled'" class="text-xl font-bold">
+      cancelled
+    </p>
+    <ol v-else class="mb-2 flex flex-wrap gap-2">
+      <li
+        v-for="(step, index) in steps"
+        :key="step"
+        class="border-2 border-black px-3 py-1 font-bold"
+        :class="{ 'bg-black text-white': isDone(step) }"
+      >
+        {{ isDone(step) ? '✓' : index + 1 }} {{ step }}
+      </li>
+    </ol>
     <p>{{ messages[order.status] }}</p>
 
     <h2 class="mt-4 font-bold">
@@ -72,5 +104,19 @@ export default {
       </li>
     </ul>
     <p class="font-bold">Total: ${{ order.total.toFixed(2) }}</p>
+
+    <div class="mt-4 flex gap-2">
+      <button class="border-2 border-black px-4 py-2" @click="loadOrder">
+        Refresh
+      </button>
+      <button
+        v-if="order.status === 'pending'"
+        :disabled="saving"
+        class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
+        @click="cancel"
+      >
+        Cancel order
+      </button>
+    </div>
   </div>
 </template>

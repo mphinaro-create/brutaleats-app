@@ -1,4 +1,3 @@
-<!-- TODO: build this screen. Use the Options API or the Composition API. -->
 <script>
 import { getOrders } from '@/services/orderService';
 
@@ -6,6 +5,8 @@ export default {
   data() {
     return {
       phone: '',
+      status: '',
+      statuses: ['pending', 'preparing', 'delivered', 'cancelled'],
       orders: [],
       pagination: null,
       page: 1,
@@ -27,7 +28,9 @@ export default {
   methods: {
     loadFromUrl() {
       const query = this.$route.query;
-      this.phone = query.phone || '';
+      // no phone in the address: use the phone of the last order
+      this.phone = query.phone || localStorage.getItem('phone') || '';
+      this.status = query.status || '';
       this.page = Number(query.page) || 1;
       this.loadOrders();
     },
@@ -42,6 +45,7 @@ export default {
       try {
         const result = await getOrders({
           customerPhone: this.phone,
+          status: this.status,
           page: this.page,
         });
         this.orders = result.data;
@@ -56,12 +60,14 @@ export default {
     findOrders() {
       const phone = this.phone.trim();
       if (!phone) return;
-      this.$router.push({ query: { phone } });
+      const query = { phone };
+      if (this.status) query.status = this.status;
+      this.$router.push({ query });
     },
 
     changePage(step) {
       this.$router.push({
-        query: { phone: this.$route.query.phone, page: this.page + step },
+        query: { ...this.$route.query, page: this.page + step },
       });
     },
   },
@@ -76,6 +82,15 @@ export default {
       placeholder="Your phone"
       class="border-2 border-black p-2"
     />
+    <select
+      v-model="status"
+      :disabled="loading"
+      class="border-2 border-black p-2"
+      @change="findOrders"
+    >
+      <option value="">All statuses</option>
+      <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
+    </select>
     <button
       :disabled="loading"
       class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"

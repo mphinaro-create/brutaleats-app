@@ -1,7 +1,17 @@
+<script>
+import { useCartStore } from '@/stores/cart';
+
+export default {
+  data() {
+    return { cart: useCartStore() };
+  },
+};
+</script>
+
 <template>
   <nav class="flex flex-wrap gap-4 border-b-2 border-black p-4 font-bold">
     <RouterLink to="/">Restaurants</RouterLink>
-    <RouterLink to="/cart">Cart</RouterLink>
+    <RouterLink to="/cart">Cart ({{ cart.count }})</RouterLink>
     <RouterLink to="/orders">My orders</RouterLink>
     <RouterLink to="/staff/orders">Order desk</RouterLink>
     <RouterLink to="/staff/restaurants">Manage restaurants</RouterLink>

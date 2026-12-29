@@ -33,3 +33,11 @@ export function updateOrderStatus(id, status) {
 export function deleteOrder(id) {
   return request(`/api/orders/${id}`, { method: 'DELETE' });
 }
+
+// 25
+export function assignDriver(id, driver) {
+  return request(`/api/orders/${id}/driver`, {
+    method: 'PATCH',
+    body: { driver },
+  });
+}

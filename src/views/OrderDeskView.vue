@@ -1,10 +1,12 @@
-<!-- TODO: build this screen. Use the Options API or the Composition API. -->
 <script>
 import {
   getOrders,
   updateOrderStatus,
   deleteOrder,
+  assignDriver,
 } from '@/services/orderService';
+import { getDrivers } from '@/services/driverService';
+import { getRestaurants } from '@/services/restaurantService';
 
 const NEXT_STATUSES = {
   pending: ['preparing', 'cancelled'],
@@ -19,31 +21,86 @@ export default {
       orders: [],
       pagination: null,
       status: '',
+      restaurant: '',
+      restaurants: [],
+      restaurantError: '',
       page: 1,
       loading: false,
       error: '',
       saving: false,
       nextStatuses: NEXT_STATUSES,
+
+      freeDrivers: [],
+      driverError: '',
+      chosenDrivers: {},
     };
   },
 
   created() {
-    this.loadOrders();
+    this.reload();
+    this.loadRestaurants();
   },
 
   methods: {
+    async loadRestaurants() {
+      try {
+        const result = await getRestaurants({ sort: 'name', limit: 100 });
+        this.restaurants = result.data;
+      } catch (err) {
+        this.restaurantError = err.message;
+      }
+    },
+
+    reload() {
+      this.loadOrders();
+      this.loadFreeDrivers();
+    },
+
+    async loadFreeDrivers() {
+      this.driverError = '';
+      try {
+        const result = await getDrivers({ isAvailable: true, limit: 100 });
+        this.freeDrivers = result.data;
+      } catch (err) {
+        this.driverError = err.message;
+      }
+    },
+
+    canAssign(order) {
+      return ['pending', 'preparing'].includes(order.status) && !order.driver;
+    },
+
+    async assign(order) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        await assignDriver(order._id, this.chosenDrivers[order._id]);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        this.saving = false;
+      }
+      this.reload();
+    },
+
     async loadOrders() {
       this.loading = true;
       this.error = '';
       try {
         const result = await getOrders({
           status: this.status,
+          restaurant: this.restaurant,
           page: this.page,
         });
         if (result.data.length === 0 && this.page > 1) {
           this.page = this.page - 1;
           await this.loadOrders();
           return;
+        }
+        // one empty choice for each order: { orderId: '' }
+        this.chosenDrivers = {};
+        for (const order of result.data) {
+          this.chosenDrivers[order._id] = '';
         }
         this.orders = result.data;
         this.pagination = result.pagination;
@@ -75,7 +132,7 @@ export default {
       } finally {
         this.saving = false;
       }
-      this.loadOrders();
+      this.reload();
     },
 
     async remove(order) {
@@ -89,7 +146,7 @@ export default {
       } finally {
         this.saving = false;
       }
-      this.loadOrders();
+      this.reload();
     },
   },
 };
@@ -98,18 +155,36 @@ export default {
 <template>
   <h1 class="text-2xl font-bold">Order desk</h1>
 
-  <select
-    v-model="status"
-    :disabled="loading"
-    class="my-4 border-2 border-black p-2"
-    @change="applyFilter"
-  >
-    <option value="">All orders</option>
-    <option v-for="(next, name) in nextStatuses" :key="name" :value="name">
-      {{ name }}
-    </option>
-  </select>
+  <div class="my-4 flex flex-wrap gap-2">
+    <select
+      v-model="status"
+      :disabled="loading"
+      class="border-2 border-black p-2"
+      @change="applyFilter"
+    >
+      <option value="">All orders</option>
+      <option v-for="(next, name) in nextStatuses" :key="name" :value="name">
+        {{ name }}
+      </option>
+    </select>
+    <select
+      v-model="restaurant"
+      :disabled="loading"
+      class="border-2 border-black p-2"
+      @change="applyFilter"
+    >
+      <option value="">All restaurants</option>
+      <option v-for="r in restaurants" :key="r._id" :value="r._id">
+        {{ r.name }}
+      </option>
+    </select>
+  </div>
 
+  <p v-if="restaurantError" class="font-bold text-red-600">
+    {{ restaurantError }}
+  </p>
+
+  <p v-if="driverError" class="font-bold text-red-600">{{ driverError }}</p>
   <p v-if="loading">Loading...</p>
   <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
   <p v-else-if="orders.length === 0">No orders found.</p>
@@ -130,6 +205,33 @@ export default {
       <p class="font-bold">
         ${{ order.total.toFixed(2) }} · {{ order.status }}
       </p>
+      <p v-if="order.driver">Driver: {{ order.driver.name }}</p>
+
+      <div v-if="canAssign(order)" class="mt-2 flex flex-wrap gap-2">
+        <select
+          v-model="chosenDrivers[order._id]"
+          :disabled="saving"
+          class="border-2 border-black px-3 py-1"
+        >
+          <option value="" disabled>
+            {{ freeDrivers.length > 0 ? 'Choose a driver' : 'No free drivers' }}
+          </option>
+          <option
+            v-for="driver in freeDrivers"
+            :key="driver._id"
+            :value="driver._id"
+          >
+            {{ driver.name }} · {{ driver.vehicle }}
+          </option>
+        </select>
+        <button
+          :disabled="saving || !chosenDrivers[order._id]"
+          class="bg-black px-3 py-1 font-bold text-white disabled:opacity-40"
+          @click="assign(order)"
+        >
+          Assign
+        </button>
+      </div>
 
       <div class="mt-2 flex flex-wrap gap-2">
         <button

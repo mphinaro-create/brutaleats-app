@@ -7,7 +7,7 @@ export default {
     return {
       cart: useCartStore(),
       customerName: '',
-      customerPhone: '',
+      customerPhone: localStorage.getItem('phone') || '',
       error: '',
       saving: false,
     };
@@ -28,6 +28,7 @@ export default {
             quantity: item.quantity,
           })),
         });
+        localStorage.setItem('phone', result.data.customerPhone);
         this.cart.clear();
         this.$router.push(`/orders/${result.data._id}`);
       } catch (err) {

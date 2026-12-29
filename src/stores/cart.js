@@ -9,6 +9,13 @@ export const useCartStore = defineStore('cart', {
   state: () => loadCart(),
 
   getters: {
+    count(state) {
+      let sum = 0;
+      for (const item of state.items) {
+        sum = sum + item.quantity;
+      }
+      return sum;
+    },
     total(state) {
       let sum = 0;
       for (const item of state.items) {

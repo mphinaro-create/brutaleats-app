@@ -1,8 +1,13 @@
-<!-- TODO: build this screen. Use the Options API or the Composition API. -->
 <script>
 import { getRestaurant } from '@/services/restaurantService';
 import { getMenuItems } from '@/services/menuItemService';
+import { getReviews, createReview } from '@/services/reviewService';
 import { useCartStore } from '@/stores/cart';
+
+function emptyReview() {
+  return { customerName: '', rating: '', comment: '' };
+}
+
 export default {
   data() {
     return {
@@ -16,12 +21,25 @@ export default {
       minPrice: '',
       maxPrice: '',
       sort: '',
+
+      reviews: [],
+      reviewPagination: null,
+      reviewLoading: false,
+      reviewError: '',
+      stars: '',
+      reviewSort: '',
+      reviewPage: 1,
+
+      reviewForm: emptyReview(),
+      sendError: '',
+      sending: false,
     };
   },
 
   created() {
     this.loadRestaurant();
     this.loadMenu();
+    this.loadReviews();
   },
 
   methods: {
@@ -51,6 +69,54 @@ export default {
         this.menuError = err.message;
       } finally {
         this.menuLoading = false;
+      }
+    },
+
+    async loadReviews() {
+      this.reviewLoading = true;
+      this.reviewError = '';
+      try {
+        const result = await getReviews(this.$route.params.id, {
+          rating: this.stars,
+          sort: this.reviewSort,
+          page: this.reviewPage,
+        });
+        this.reviews = result.data;
+        this.reviewPagination = result.pagination;
+      } catch (err) {
+        this.reviewError = err.message;
+      } finally {
+        this.reviewLoading = false;
+      }
+    },
+
+    applyReviewFilter() {
+      this.reviewPage = 1;
+      this.loadReviews();
+    },
+
+    changeReviewPage(step) {
+      this.reviewPage = this.reviewPage + step;
+      this.loadReviews();
+    },
+
+    async sendReview() {
+      if (this.sending) return;
+      this.sending = true;
+      this.sendError = '';
+      try {
+        await createReview(this.$route.params.id, this.reviewForm);
+        this.reviewForm = emptyReview();
+        // show the newest reviews first, so the new review is on the screen
+        this.stars = '';
+        this.reviewSort = '';
+        this.reviewPage = 1;
+        // the server changed the rating, so load the restaurant again too
+        await Promise.all([this.loadReviews(), this.loadRestaurant()]);
+      } catch (err) {
+        this.sendError = err.message;
+      } finally {
+        this.sending = false;
       }
     },
   },
@@ -129,5 +195,103 @@ export default {
         </button>
       </div>
     </div>
+
+    <h2 class="mt-6 text-xl font-bold">Reviews</h2>
+    <div class="my-4 flex flex-wrap gap-2">
+      <select
+        v-model="stars"
+        :disabled="reviewLoading"
+        class="border-2 border-black p-2"
+        @change="applyReviewFilter"
+      >
+        <option value="">All stars</option>
+        <option v-for="n in 5" :key="n" :value="n">★ {{ n }}</option>
+      </select>
+      <select
+        v-model="reviewSort"
+        :disabled="reviewLoading"
+        class="border-2 border-black p-2"
+        @change="applyReviewFilter"
+      >
+        <option value="">Newest</option>
+        <option value="-rating">Best first</option>
+        <option value="rating">Worst first</option>
+      </select>
+    </div>
+
+    <p v-if="reviewLoading">Loading reviews...</p>
+    <p v-else-if="reviewError" class="font-bold text-red-600">
+      {{ reviewError }}
+    </p>
+    <p v-else-if="reviews.length === 0">No reviews found.</p>
+
+    <div v-else>
+      <div
+        v-for="review in reviews"
+        :key="review._id"
+        class="flex flex-wrap items-center gap-2 border-b-2 border-black py-2"
+      >
+        <span class="mr-auto">
+          <b>{{ review.customerName }}</b> ★{{ review.rating }}
+          <template v-if="review.comment">: {{ review.comment }}</template>
+        </span>
+        <RouterLink
+          :to="`/reviews/${review._id}/edit`"
+          class="border-2 border-black px-3 py-1"
+        >
+          Edit
+        </RouterLink>
+      </div>
+
+      <div class="mt-4 flex items-center gap-4">
+        <button
+          :disabled="!reviewPagination.hasPrevPage"
+          class="border-2 border-black px-4 py-2 disabled:opacity-40"
+          @click="changeReviewPage(-1)"
+        >
+          Previous
+        </button>
+        <span>
+          Page {{ reviewPagination.page }} / {{ reviewPagination.totalPages }}
+        </span>
+        <button
+          :disabled="!reviewPagination.hasNextPage"
+          class="border-2 border-black px-4 py-2 disabled:opacity-40"
+          @click="changeReviewPage(1)"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+
+    <form
+      class="my-6 grid gap-2 border-2 border-black p-4"
+      @submit.prevent="sendReview"
+    >
+      <h2 class="text-xl font-bold">Write a review</h2>
+      <input
+        v-model="reviewForm.customerName"
+        placeholder="Your name"
+        class="border-2 border-black p-2"
+      />
+      <select v-model="reviewForm.rating" class="border-2 border-black p-2">
+        <option value="" disabled>★ 1–5</option>
+        <option v-for="n in 5" :key="n" :value="n">★ {{ n }}</option>
+      </select>
+      <textarea
+        v-model="reviewForm.comment"
+        placeholder="Comment"
+        class="border-2 border-black p-2"
+      ></textarea>
+
+      <p v-if="sendError" class="font-bold text-red-600">{{ sendError }}</p>
+
+      <button
+        :disabled="sending"
+        class="bg-black px-4 py-2 font-bold text-white disabled:opacity-40"
+      >
+        {{ sending ? 'Sending...' : 'Send' }}
+      </button>
+    </form>
   </div>
 </template>

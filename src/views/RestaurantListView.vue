@@ -1,4 +1,3 @@
-<!-- TODO: build this screen. Use the Options API or the Composition API. -->
 <script>
 import { getRestaurants } from "@/services/restaurantService";
 

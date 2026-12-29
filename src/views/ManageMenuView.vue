@@ -1,4 +1,3 @@
-<!-- TODO: build this screen. Use the Options API or the Composition API. -->
 <script>
 import { getRestaurant } from '@/services/restaurantService';
 import {
@@ -21,6 +20,11 @@ export default {
       loading: true,
       error: '',
 
+      minPrice: '',
+      maxPrice: '',
+      isAvailable: '',
+      sort: '',
+
       showForm: false,
       editingId: null,
       form: emptyForm(),
@@ -41,7 +45,14 @@ export default {
       try {
         const id = this.$route.params.id;
         const restaurantResult = await getRestaurant(id);
-        const menuResult = await getMenuItems({ restaurant: id, limit: 100 });
+        const menuResult = await getMenuItems({
+          restaurant: id,
+          minPrice: this.minPrice,
+          maxPrice: this.maxPrice,
+          isAvailable: this.isAvailable,
+          sort: this.sort,
+          limit: 100,
+        });
         this.restaurant = restaurantResult.data;
         this.menuItems = menuResult.data;
       } catch (err) {
@@ -49,6 +60,20 @@ export default {
       } finally {
         this.loading = false;
       }
+    },
+
+    // the Available box sends only this one field
+    async toggleAvailable(item) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        await updateMenuItem(item._id, { isAvailable: !item.isAvailable });
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        this.saving = false;
+      }
+      this.loadMenu();
     },
 
     openNew() {
@@ -128,7 +153,6 @@ export default {
 </script>
 
 <template>
-  <h1 class="text-2xl font-bold">Manage menu</h1>
   <p v-if="loading">Loading...</p>
   <p v-else-if="error" class="font-bold text-red-600">{{ error }}</p>
 
@@ -141,6 +165,36 @@ export default {
     >
       + New item
     </button>
+
+    <form class="mb-4 flex flex-wrap gap-2" @submit.prevent="loadMenu">
+      <input
+        v-model="minPrice"
+        type="number"
+        min="0"
+        step="any"
+        placeholder="Min price"
+        class="border-2 border-black p-2"
+      />
+      <input
+        v-model="maxPrice"
+        type="number"
+        min="0"
+        step="any"
+        placeholder="Max price"
+        class="border-2 border-black p-2"
+      />
+      <select v-model="isAvailable" class="border-2 border-black p-2">
+        <option value="">Available and sold out</option>
+        <option value="true">Available</option>
+        <option value="false">Sold out</option>
+      </select>
+      <select v-model="sort" class="border-2 border-black p-2">
+        <option value="">Newest</option>
+        <option value="price">Cheapest first</option>
+        <option value="-price">Most expensive first</option>
+      </select>
+      <button class="bg-black px-4 py-2 font-bold text-white">Filter</button>
+    </form>
 
     <form
       v-if="showForm"
@@ -191,7 +245,7 @@ export default {
       </div>
     </form>
 
-    <p v-if="menuItems.length === 0">No menu items yet.</p>
+    <p v-if="menuItems.length === 0">No menu items found.</p>
 
     <div
       v-for="item in menuItems"
@@ -199,9 +253,17 @@ export default {
       class="flex flex-wrap items-center gap-2 border-b-2 border-black py-2"
     >
       <span class="mr-auto">
-        <b>{{ item.name }}</b> · ${{ item.price.toFixed(2) }} ·
-        {{ item.isAvailable ? 'Available' : 'Sold out' }}
+        <b>{{ item.name }}</b> · ${{ item.price.toFixed(2) }}
       </span>
+      <label>
+        <input
+          type="checkbox"
+          :checked="item.isAvailable"
+          :disabled="saving"
+          @change="toggleAvailable(item)"
+        />
+        Available
+      </label>
       <button
         class="border-2 border-black px-3 py-1"
         @click="openEdit(item._id)"

@@ -4,6 +4,13 @@ A Vue 3 web app for customers and staff. It uses my own API from stage 1.
 
 My backend repository: https://github.com/mphinaro-create/brutaleats-api
 
+## Live links
+
+- App: https://brutaleats-phinaro.netlify.app
+- API: https://brutaleats-api.onrender.com/api/health
+
+The backend uses a free plan and sleeps when nobody uses it. The first request can take about one minute.
+
 ## How to run
 
 ### 1. The backend (stage 1)

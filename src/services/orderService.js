@@ -1,1 +1,6 @@
-// TODO: one function for each request of this resource (endpoints 11-15 and 25).
+import { request } from './api';
+
+// 11
+export function createOrder(data) {
+  return request('/api/orders', { method: 'POST', body: data });
+}

@@ -1,6 +1,6 @@
 # BrutalEats app (stage 2)
 
-My backend repository: ADD THE LINK HERE
+My backend repository: https://github.com/mphinaro-create/brutaleats-api
 
 ## How to run
 
@@ -11,4 +11,4 @@ My backend repository: ADD THE LINK HERE
 
 ## Which style I used
 
-Options API or Composition API:
+Options API or Composition API: Options API

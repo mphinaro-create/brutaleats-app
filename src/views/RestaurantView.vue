@@ -2,9 +2,11 @@
 <script>
 import { getRestaurant } from '@/services/restaurantService';
 import { getMenuItems } from '@/services/menuItemService';
+import { useCartStore } from '@/stores/cart';
 export default {
   data() {
     return {
+      cart: useCartStore(),
       restaurant: null,
       loading: true,
       error: '',
@@ -67,6 +69,9 @@ export default {
     <p>{{ restaurant.address }}</p>
     <p v-if="restaurant.phone">Phone: {{ restaurant.phone }}</p>
     <h2 class="mt-6 text-xl font-bold">Menu</h2>
+    <RouterLink v-if="cart.items.length > 0" to="/cart" class="underline">
+      Go to cart (${{ cart.total.toFixed(2) }})
+    </RouterLink>
     <p v-if="!restaurant.isOpen" class="font-bold text-red-600">
       This restaurant is closed. You cannot order now.
     </p>
@@ -118,6 +123,7 @@ export default {
         <button
           v-else-if="restaurant.isOpen"
           class="mt-2 bg-black px-4 py-2 font-bold text-white"
+          @click="cart.add(restaurant, item)"
         >
           Add
         </button>

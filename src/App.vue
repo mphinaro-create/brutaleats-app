@@ -56,7 +56,7 @@ export default {
         class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-muted sm:px-6"
       >
         <AppLogo class="text-ink" />
-        <p>Food delivery in Phnom Penh</p>
+        <p>© 2026 Dik Dol. Food delivery in Phnom Penh</p>
       </div>
     </footer>
   </div>

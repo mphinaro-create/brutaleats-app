@@ -1,12 +1,19 @@
 <script>
 import AppLogo from '@/components/AppLogo.vue';
 import { useCartStore } from '@/stores/cart';
-
+import { useAuthStore } from '@/stores/auth';
 export default {
   components: { AppLogo },
 
   data() {
-    return { cart: useCartStore() };
+    return { cart: useCartStore(), auth: useAuthStore() };
+  },
+
+  methods: {
+    signOut() {
+      this.auth.signOut();
+      this.$router.push('/');
+    },
   },
 };
 </script>
@@ -26,13 +33,23 @@ export default {
           aria-label="Main"
         >
           <RouterLink to="/" class="nav-link">Restaurants</RouterLink>
-          <RouterLink to="/orders" class="nav-link">My orders</RouterLink>
-          <span class="my-3 w-px shrink-0 bg-line lg:ml-auto"></span>
-          <RouterLink to="/staff/orders" class="nav-link">Order desk</RouterLink>
-          <RouterLink to="/staff/restaurants" class="nav-link">
-            Manage restaurants
+
+          <RouterLink v-if="auth.isSignedIn" to="/orders" class="nav-link">
+            My orders
           </RouterLink>
-          <RouterLink to="/staff/drivers" class="nav-link">Drivers</RouterLink>
+
+          <template v-if="auth.isStaff">
+            <span class="my-3 w-px shrink-0 bg-line lg:ml-auto"></span>
+            <RouterLink to="/staff/orders" class="nav-link">
+              Order desk
+            </RouterLink>
+            <RouterLink to="/staff/restaurants" class="nav-link">
+              Manage restaurants
+            </RouterLink>
+            <RouterLink to="/staff/drivers" class="nav-link"
+              >Drivers</RouterLink
+            >
+          </template>
         </nav>
 
         <RouterLink to="/cart" class="btn btn-primary ml-auto lg:ml-0">
@@ -42,6 +59,15 @@ export default {
           >
             {{ cart.count }}
           </span>
+        </RouterLink>
+        <template v-if="auth.isSignedIn">
+          <span class="text-sm font-semibold">{{ auth.user.name }}</span>
+          <button class="btn btn-outline btn-small" @click="signOut">
+            Sign out
+          </button>
+        </template>
+        <RouterLink v-else to="/sign-in" class="btn btn-outline btn-small">
+          Sign in
         </RouterLink>
       </div>
     </header>

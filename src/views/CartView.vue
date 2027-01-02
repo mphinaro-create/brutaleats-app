@@ -1,12 +1,14 @@
 <script>
 import { useCartStore } from '@/stores/cart';
 import { createOrder } from '@/services/orderService';
-
+import { useAuthStore } from '@/stores/auth';
 export default {
   data() {
+    const auth = useAuthStore();
     return {
+      auth,
       cart: useCartStore(),
-      customerName: '',
+      customerName: auth.user?.name || '',
       customerPhone: localStorage.getItem('phone') || '',
       error: '',
       saving: false,
@@ -93,19 +95,21 @@ export default {
 
     <form class="panel grid gap-4 self-start" @submit.prevent="placeOrder">
       <h2>Your details</h2>
-      <label class="label">
-        Your name
-        <input v-model="customerName" autocomplete="name" class="field" />
-      </label>
-      <label class="label">
-        Your phone
-        <input
-          v-model="customerPhone"
-          type="tel"
-          autocomplete="tel"
-          class="field"
-        />
-      </label>
+      <template v-if="auth.isSignedIn">
+        <label class="label">
+          Your name
+          <input v-model="customerName" autocomplete="name" class="field" />
+        </label>
+        <label class="label">
+          Your phone
+          <input
+            v-model="customerPhone"
+            type="tel"
+            autocomplete="tel"
+            class="field"
+          />
+        </label>
+      </template>
       <p
         class="flex items-baseline justify-between border-t border-line pt-4 font-semibold"
       >
@@ -113,9 +117,16 @@ export default {
         <span class="text-2xl font-bold">${{ cart.total.toFixed(2) }}</span>
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <button :disabled="saving" class="btn btn-primary">
+      <button v-if="auth.isSignedIn" :disabled="saving" class="btn btn-primary">
         {{ saving ? 'Sending...' : 'Place order' }}
       </button>
+      <RouterLink
+        v-else
+        :to="{ name: 'sign-in', query: { redirect: '/cart' } }"
+        class="btn btn-primary"
+      >
+        Sign in to order
+      </RouterLink>
     </form>
   </div>
 </template>
